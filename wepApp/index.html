@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unique Pack Barcode Generator - Inventory Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Unique Code Generator</h1>
+            <p class="subtitle">Generate unique barcodes or QR codes with guaranteed uniqueness for inventory management</p>
+        </header>
+
+        <!-- Mode Selection Tabs -->
+        <div class="mode-tabs">
+            <button class="mode-tab active" data-mode="batch">
+                <span class="tab-icon">📦</span>
+                <span class="tab-text">Batch Generation</span>
+            </button>
+            <button class="mode-tab" data-mode="custom">
+                <span class="tab-icon">✏️</span>
+                <span class="tab-text">Custom PackBarcode</span>
+            </button>
+        </div>
+
+        <div class="code-type-selector">
+            <h3>Select Code Type:</h3>
+            <div class="radio-group">
+                <label class="radio-label">
+                    <input type="radio" name="codeType" value="barcode" checked>
+                    <span class="radio-custom"></span>
+                    <span class="radio-text">📊 Barcode (Code 128)</span>
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="codeType" value="qrcode">
+                    <span class="radio-custom"></span>
+                    <span class="radio-text">📱 QR Code</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Batch Generation Mode -->
+        <div class="input-section" id="batchMode">
+            <div class="input-group">
+                <label for="codesInput" class="form-label">Product Codes <span class="count" id="codesCount">(0 lines)</span></label>
+                <textarea 
+                    id="codesInput" 
+                    class="form-control" 
+                    placeholder="Enter product codes (one per line)&#10;Example:&#10;ECRTB0005&#10;ECRTB0004&#10;ECRSE0036"
+                    rows="12"></textarea>
+            </div>
+
+            <div class="input-group">
+                <label for="quantitiesInput" class="form-label">Quantities <span class="count" id="quantitiesCount">(0 lines)</span></label>
+                <textarea 
+                    id="quantitiesInput" 
+                    class="form-control" 
+                    placeholder="Enter quantities (one per line)&#10;Example:&#10;16500&#10;12000&#10;12000"
+                    rows="12"></textarea>
+            </div>
+        </div>
+
+        <!-- Custom PackBarcode Mode -->
+        <div class="custom-section" id="customMode" style="display: none;">
+            <div class="custom-help">
+                <h3>📋 Flexible Code Format - NO RESTRICTIONS</h3>
+                <p>Enter ANY comma-separated values (one code per line):</p>
+                <div class="format-display">
+                    <code>value1,value2,value3,value4,...</code>
+                </div>
+                <div class="format-example">
+                    <strong>Examples:</strong><br>
+                    <code>ECRTB0005,12345678,VB-01/01,25-10-2025,25-01-2026,16500,OB123456</code><br>
+                    <code>Product A,vendor code,batch,1000,BoxA</code><br>
+                    <code>ABC,XYZ,123</code><br>
+                    <code>Single,Value</code>
+                </div>
+                <div class="format-rules">
+                    <strong>Rules:</strong>
+                    <ul>
+                        <li>✅ Any number of fields (minimum 1)</li>
+                        <li>✅ Each field can be any string (letters, numbers, symbols, spaces)</li>
+                        <li>✅ Separate fields with commas</li>
+                        <li>✅ No format validation - completely flexible!</li>
+                        <li>⚠️ Only checks: Not empty &amp; Not duplicate</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="custom-input-group">
+                <label for="customInput" class="form-label">Code Entries (Any Format) <span class="count" id="customCount">(0 lines)</span></label>
+                <textarea 
+                    id="customInput" 
+                    class="form-control custom-textarea" 
+                    placeholder="Enter one code per line (any comma-separated values)&#10;Examples:&#10;ECRTB0005,12345678,VB-01/01,25-10-2025,25-01-2026,16500,OB123456&#10;Product A,vendor,batch,qty,box&#10;CODE1,ABC,XYZ&#10;MyItem,any string here,another value,12345"
+                    rows="12"></textarea>
+            </div>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="settings-section">
+            <div class="settings-header" id="settingsToggle">
+                <h3>⚙️ Generation Settings</h3>
+                <span class="toggle-icon">▼</span>
+            </div>
+            <div class="settings-content" id="settingsContent">
+                <div class="settings-grid">
+                    <div class="setting-item">
+                        <label class="form-label">Mfg Date Range (days back)</label>
+                        <input type="number" id="mfgDateRange" class="form-control" value="60" min="1" max="365">
+                    </div>
+                    <div class="setting-item">
+                        <label class="form-label">Min Expiry Offset (days)</label>
+                        <input type="number" id="expiryOffsetMin" class="form-control" value="30" min="1">
+                    </div>
+                    <div class="setting-item">
+                        <label class="form-label">Max Expiry Offset (days)</label>
+                        <input type="number" id="expiryOffsetMax" class="form-control" value="180" min="30">
+                    </div>
+                    <div class="setting-item">
+                        <label class="form-label">Vendor Code Prefix (optional)</label>
+                        <input type="text" id="vendorPrefix" class="form-control" placeholder="Leave empty for random">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn--primary btn--lg" id="generateBtn">
+                <span id="btnText">Generate Unique Codes</span>
+                <span id="btnLoader" class="loader" style="display: none;"></span>
+            </button>
+            <button class="btn btn--primary btn--lg" id="customGenerateBtn" style="display: none;">
+                <span id="customBtnText">Generate Codes</span>
+                <span id="customBtnLoader" class="loader" style="display: none;"></span>
+            </button>
+            <button class="btn btn--secondary" id="clearBtn">Clear All</button>
+        </div>
+
+        <div class="uniqueness-badge" id="uniquenessBadge" style="display: none;">
+            <div class="badge-icon">✓</div>
+            <div class="badge-content">
+                <div class="badge-title">Uniqueness Guaranteed</div>
+                <div class="badge-text">All <span id="uniqueCount">0</span> codes verified unique. Total generated: <span id="totalCount">0</span> (<span id="barcodeCount">0</span> barcodes, <span id="qrcodeCount">0</span> QR codes, <span id="batchGenCount">0</span> batch, <span id="customGenCount">0</span> custom)</div>
+            </div>
+        </div>
+
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <div class="results-header">
+                <h2>Generated Codes <span class="count" id="resultsCount">(0 items)</span></h2>
+                <div class="export-buttons">
+                    <button id="exportCsvBtn" class="action-btn">📊 Export to Excel (with Images)</button>                    
+                    <button class="btn btn--outline btn--sm" id="downloadAllBtn">📦 Download All Images (ZIP)</button>
+                    <button class="btn btn--outline btn--sm" id="printBtn">🖨️ Print</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Type</th>
+                            <th>Mode</th>
+                            <th>Product Code</th>
+                            <th>Vendor Code</th>
+                            <th>Vendor Batch</th>
+                            <th>Mfg Date</th>
+                            <th>Exp Date</th>
+                            <th>Quantity</th>
+                            <th>Outer Box</th>
+                            <th>Complete Code</th>
+                            <th>Code Image</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="history-section" id="historySection" style="display: none;">
+            <div class="history-header" id="historyToggle">
+                <h3>📋 Generation History</h3>
+                <span class="toggle-icon">▼</span>
+            </div>
+            <div class="history-content" id="historyContent" style="display: none;">
+                <div class="history-stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="historyTotal">0</div>
+                        <div class="stat-label">Total Generated</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="historyBarcodes">0</div>
+                        <div class="stat-label">Barcodes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="historyQRCodes">0</div>
+                        <div class="stat-label">QR Codes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="historyBatchGen">0</div>
+                        <div class="stat-label">Batch Generated</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="historyCustomGen">0</div>
+                        <div class="stat-label">Custom Generated</div>
+                    </div>
+                </div>
+                <div class="history-actions">
+                    <button class="btn btn--outline btn--sm" id="exportHistoryBtn">Export History (JSON)</button>
+                    <button class="btn btn--outline btn--sm" id="clearHistoryBtn">Clear History</button>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>© 2025 Unique Pack Barcode Generator - All barcodes generated client-side with uniqueness guarantee</p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.3.0/dist/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
